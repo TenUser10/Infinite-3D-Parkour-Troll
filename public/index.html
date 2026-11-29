@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinite 3D Parkour Troll</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #111;
+            font-family: sans-serif;
+            touch-action: none;
+            user-select: none;
+        }
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.58);
+            padding: 10px 14px;
+            border-radius: 8px;
+            pointer-events: none;
+            line-height: 1.45;
+            font-size: 12px;
+            z-index: 10;
+        }
+        #mode-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 15;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: #0f0;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        #device-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 12, 24, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-card {
+            background: #1c223b;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 24px;
+            width: min(90vw, 360px);
+            color: #fff;
+            text-align: center;
+        }
+        .modal-card h2 { margin: 0 0 8px; font-size: 20px; }
+        .modal-card p { margin: 0 0 18px; font-size: 13px; color: #b8c2e0; }
+        .mode-buttons { display: flex; gap: 12px; }
+        .mode-btn {
+            flex: 1;
+            padding: 14px 10px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #fff;
+        }
+        #btn-pc { background: #0f62fe; }
+        #btn-mobile { background: #00a86b; }
+        #mobile-ui {
+            position: fixed;
+            inset: 0;
+            display: none;
+            pointer-events: none;
+            z-index: 20;
+        }
+        #look-zone {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 58%;
+            height: 100%;
+            pointer-events: auto;
+        }
+        #joystick-zone {
+            position: absolute;
+            left: 24px;
+            bottom: 24px;
+            width: 136px;
+            height: 136px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            pointer-events: auto;
+        }
+        #joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 54px;
+            height: 54px;
+            margin-left: -27px;
+            margin-top: -27px;
+            border-radius: 50%;
+            background: rgba(0, 210, 255, 0.85);
+            border: 2px solid #fff;
+            pointer-events: none;
+        }
+        #action-pad {
+            position: absolute;
+            right: 18px;
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+            pointer-events: auto;
+            z-index: 25;
+        }
+        .troll-row { display: flex; gap: 6px; }
+        .touch-btn {
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            background: rgba(28, 34, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .troll-btn { padding: 9px 10px; font-size: 11px; }
+        .main-touch-btn { padding: 12px 16px; font-size: 13px; background: rgba(15, 98, 254, 0.88); }
+        #btn-jump { background: rgba(0, 168, 107, 0.92); padding: 14px 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div id="device-modal">
+        <div class="modal-card">
+            <h2>Select Control Device</h2>
+            <p>PC uses mouse + keyboard. Mobile enables virtual joystick + touch buttons.</p>
+            <div class="mode-buttons">
+                <button id="btn-pc" class="mode-btn">PC</button>
+                <button id="btn-mobile" class="mode-btn">Mobile</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="mode-badge">Mode: <span id="mode-label">PC</span> (Switch)</button>
+
+    <div id="hud">
+        <b>INFINITE 3D PARKOUR TROLL</b><br>
+        <span id="controls-hint">Click to lock mouse | WASD: Move | Space: Jump (x2) | V: View</span><br>
+        Right-Click: Bomb | E: Shove | Q: Low-Grav | R: Trap | F: Shrink<br>
+        Stage: <span id="stage-label">1</span> | Status: <span id="status-label">Normal</span>
+    </div>
+    <div id="crosshair"></div>
+
+    <div id="mobile-ui">
+        <div id="look-zone"></div>
+        <div id="joystick-zone">
+            <div id="joystick-knob"></div>
+        </div>
+        <div id="action-pad">
+            <div class="troll-row">
+                <button class="touch-btn troll-btn" data-troll="impulse">BOMB</button>
+                <button class="touch-btn troll-btn" data-troll="shove">E: SHOVE</button>
+                <button class="touch-btn troll-btn" data-troll="lowgrav">Q: GRAV</button>
+            </div>
+            <div class="troll-row">
+                <button class="touch-btn troll-btn" data-troll="trap">R: TRAP</button>
+                <button class="touch-btn troll-btn" data-troll="shrink">F: MINI</button>
+                <button id="btn-view" class="touch-btn main-touch-btn">V: VIEW</button>
+            </div>
+            <button id="btn-jump" class="touch-btn">JUMP</button>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+        scene.fog = new THREE.Fog(0x1a1a2e, 30, 180);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(25, 60, 25);
+        scene.add(dirLight);
+
+        const platforms = [];
+        const jumpPads = [];
+        const explosions = [];
+        const fakeTraps = [];
+
+        const palette = [0x0f3460, 0xe94560, 0x533483, 0x1b6ca8, 0xd95f02, 0x7570b3];
+
+        function addPlatform(x, y, z, w, h, d, color = 0x16213e, isJumpPad = false, stage = 0) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({ color });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            const box = {
+                minX: x - w / 2, maxX: x + w / 2,
+                minY: y - h / 2, maxY: y + h / 2,
+                minZ: z - d / 2, maxZ: z + d / 2,
+                spawnX: x, spawnY: y + h / 2 + 1.5, spawnZ: z,
+                stage
+            };
+            if (isJumpPad) jumpPads.push(box);
+            else platforms.push(box);
+            return box;
+        }
+
+        let genX = 0;
+        let genY = 0;
+        let genZ = 0;
+        let genStage = 1;
+        let generatedCount = 0;
+
+        addPlatform(0, 0, 0, 16, 1, 16, 0x0f3460, false, 1);
+        genStage = 2;
+
+        function generateNextChunk(count = 12) {
+            for (let i = 0; i < count; i++) {
+                generatedCount++;
+                const diff = Math.min(generatedCount / 70, 1);
+                const w = THREE.MathUtils.lerp(9, 4, diff) + (Math.random() * 2 - 1);
+                const d = THREE.MathUtils.lerp(9, 4, diff) + (Math.random() * 2 - 1);
+                const stepY = THREE.MathUtils.lerp(1.4, 2.8, diff) * (0.6 + Math.random() * 0.7);
+                const stepZ = THREE.MathUtils.lerp(9.5, 13.5, diff) + (Math.random() * 2);
+                const stepX = (Math.random() - 0.5) * THREE.MathUtils.lerp(8, 14, diff);
+
+                genX += stepX;
+                genY += stepY;
+                genZ -= stepZ;
+
+                const color = palette[generatedCount % palette.length];
+                addPlatform(genX, genY, genZ, Math.max(3, w), 1, Math.max(3, d), color, false, genStage++);
+
+                if (generatedCount % 4 === 0) {
+                    addPlatform(genX, genY + 0.65, genZ + d * 0.2, 2.2, 0.3, 2.2, 0x00ff88, true, 0);
+                    genY += 3.2;
+                }
+            }
+        }
+
+        generateNextChunk(20);
+
+        const BASE_HEIGHT = 1.8;
+        const BASE_RADIUS = 0.5;
+
+        function createPlayerVisual(color) {
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(1, BASE_HEIGHT, 1),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            group.add(body);
+            const footRing = new THREE.Mesh(
+                new THREE.BoxGeometry(1.06, 0.08, 1.06),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            footRing.position.y = -BASE_HEIGHT / 2;
+            group.add(footRing);
+            return group;
+        }
+
+        const localMesh = createPlayerVisual(0x00d2ff);
+        localMesh.visible = false;
+        scene.add(localMesh);
+
+        const player = {
+            pos: new THREE.Vector3(0, 5, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            checkpoint: new THREE.Vector3(0, 5, 0),
+            stage: 1,
+            scale: 1,
+            knockbackTimer: 0,
+            lowGravTimer: 0,
+            shrinkTimer: 0,
+            onGround: false,
+            jumpsLeft: 2,
+            yaw: 0,
+            pitch: -0.15,
+            thirdPerson: false
+        };
+
+        let deviceMode = 'pc';
+        const deviceModal = document.getElementById('device-modal');
+        const mobileUi = document.getElementById('mobile-ui');
+        const modeLabel = document.getElementById('mode-label');
+        const controlsHint = document.getElementById('controls-hint');
+        const crosshair = document.getElementById('crosshair');
+        const stageLabel = document.getElementById('stage-label');
+        const statusLabel = document.getElementById('status-label');
+
+        function setDeviceMode(mode) {
+            deviceMode = mode;
+            modeLabel.textContent = mode === 'mobile' ? 'Mobile' : 'PC';
+            deviceModal.style.display = 'none';
+            if (mode === 'mobile') {
+                mobileUi.style.display = 'block';
+                crosshair.style.display = 'none';
+                controlsHint.textContent = 'Left Joystick: Move | Right Drag: Look | Buttons: Jump & Troll';
+                if (document.pointerLockElement) document.exitPointerLock();
+                player.thirdPerson = true;
+                localMesh.visible = true;
+            } else {
+                mobileUi.style.display = 'none';
+                crosshair.style.display = 'block';
+                controlsHint.textContent = 'Click to lock mouse | WASD: Move | Space: Jump (x2) | V: View';
+            }
+        }
+
+        document.getElementById('btn-pc').addEventListener('click', () => setDeviceMode('pc'));
+        document.getElementById('btn-mobile').addEventListener('click', () => setDeviceMode('mobile'));
+        document.getElementById('mode-badge').addEventListener('click', () => {
+            deviceModal.style.display = 'flex';
+        });
+
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${protocol}//${location.host}`);
+
+        function sendTroll(payload) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'troll', ...payload }));
+            }
+        }
+
+        function spawnEffectSphere(x, y, z, color, speed = 16, duration = 0.3, maxScale = 6) {
+            const sphereGeo = new THREE.SphereGeometry(0.45, 16, 16);
+            const sphereMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 });
+            const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+            sphere.position.set(x, y, z);
+            scene.add(sphere);
+            explosions.push({ mesh: sphere, age: 0, speed, duration, maxScale });
+        }
+
+        function createFakeTrap(x, y, z) {
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 0.35, 1.6),
+                new THREE.MeshBasicMaterial({ color: 0xff00ff })
+            );
+            const wire = new THREE.Mesh(
+                new THREE.BoxGeometry(1.75, 0.42, 1.75),
+                new THREE.MeshBasicMaterial({ color: 0xffff00, wireframe: true })
+            );
+            group.add(body);
+            group.add(wire);
+            group.position.set(x, y, z);
+            scene.add(group);
+            fakeTraps.push({ mesh: group, x, y, z, age: 0 });
+        }
+
+        function triggerTrollAction(action) {
+            const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            const curHeight = BASE_HEIGHT * player.scale;
+            if (action === 'impulse') {
+                const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+                const blastPos = player.pos.clone().addScaledVector(dir, 2.5);
+                applyLocalTroll({ action: 'impulse', x: blastPos.x, y: blastPos.y, z: blastPos.z });
+                sendTroll({ action: 'impulse', x: blastPos.x, y: blastPos.y, z: blastPos.z });
+            } else if (action === 'shove') {
+                const spot = player.pos.clone().addScaledVector(forward, 2.2);
+                spawnEffectSphere(spot.x, spot.y, spot.z, 0xffaa00, 18, 0.25);
+                sendTroll({ action: 'shove', x: spot.x, y: spot.y, z: spot.z, dx: forward.x, dz: forward.z });
+            } else if (action === 'lowgrav') {
+                spawnEffectSphere(player.pos.x, player.pos.y, player.pos.z, 0xaa00ff, 34, 0.45);
+                sendTroll({ action: 'lowgrav', x: player.pos.x, y: player.pos.y, z: player.pos.z });
+            } else if (action === 'shrink') {
+                const spot = player.pos.clone().addScaledVector(forward, 3);
+                spawnEffectSphere(spot.x, spot.y, spot.z, 0x00ff00, 24, 0.35);
+                sendTroll({ action: 'shrink', x: spot.x, y: spot.y, z: spot.z });
+            } else if (action === 'trap') {
+                const trapY = player.pos.y - curHeight / 2 + 0.2;
+                const spot = player.pos.clone().addScaledVector(forward, 3.2);
+                createFakeTrap(spot.x, trapY, spot.z);
+                sendTroll({ action: 'trap', x: spot.x, y: trapY, z: spot.z });
+            }
+        }
+
+        function applyLocalTroll(msg) {
+            if (msg.action === 'impulse') {
+                spawnEffectSphere(msg.x, msg.y, msg.z, 0x00ffff, 28, 0.35);
+                const diff = player.pos.clone().sub(new THREE.Vector3(msg.x, msg.y, msg.z));
+                const dist = diff.length();
+                if (dist < 10) {
+                    if (dist < 0.01) diff.set(0, 1, 1);
+                    diff.normalize();
+                    const force = (1 - dist / 10) * 28 + 8;
+                    player.vel.x = diff.x * force;
+                    player.vel.z = diff.z * force;
+                    player.vel.y = Math.max(player.vel.y, 12);
+                    player.knockbackTimer = 0.35;
+                    player.onGround = false;
+                }
+            } else if (msg.action === 'shove') {
+                spawnEffectSphere(msg.x, msg.y, msg.z, 0xffaa00, 18, 0.25);
+                const dist = player.pos.distanceTo(new THREE.Vector3(msg.x, msg.y, msg.z));
+                if (dist < 5.5) {
+                    const pushDir = new THREE.Vector3(msg.dx, 0, msg.dz).normalize();
+                    player.vel.x = pushDir.x * 24;
+                    player.vel.z = pushDir.z * 24;
+                    player.vel.y = Math.max(player.vel.y, 9);
+                    player.knockbackTimer = 0.3;
+                    player.onGround = false;
+                }
+            } else if (msg.action === 'lowgrav') {
+                spawnEffectSphere(msg.x, msg.y, msg.z, 0xaa00ff, 34, 0.45);
+                const dist = player.pos.distanceTo(new THREE.Vector3(msg.x, msg.y, msg.z));
+                if (dist < 15) {
+                    player.lowGravTimer = 4.5;
+                    player.vel.y = Math.max(player.vel.y, 8);
+                    player.onGround = false;
+                }
+            } else if (msg.action === 'shrink') {
+                spawnEffectSphere(msg.x, msg.y, msg.z, 0x00ff00, 24, 0.35);
+                const dist = player.pos.distanceTo(new THREE.Vector3(msg.x, msg.y, msg.z));
+                if (dist < 14) {
+                    player.shrinkTimer = 6.0;
+                }
+            } else if (msg.action === 'trap') {
+                createFakeTrap(msg.x, msg.y, msg.z);
+            }
+        }
+
+        function doJump() {
+            if (player.jumpsLeft > 0) {
+                player.vel.y = 11.5;
+                player.jumpsLeft--;
+                player.onGround = false;
+            }
+        }
+
+        function toggleView() {
+            player.thirdPerson = !player.thirdPerson;
+            localMesh.visible = player.thirdPerson;
+        }
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space') doJump();
+            if (e.code === 'KeyV') toggleView();
+            if (e.code === 'KeyE') triggerTrollAction('shove');
+            else if (e.code === 'KeyQ') triggerTrollAction('lowgrav');
+            else if (e.code === 'KeyF') triggerTrollAction('shrink');
+            else if (e.code === 'KeyR') triggerTrollAction('trap');
+        });
+        window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+        renderer.domElement.addEventListener('click', () => {
+            if (deviceMode === 'pc' && document.pointerLockElement !== renderer.domElement) {
+                renderer.domElement.requestPointerLock();
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (deviceMode === 'pc' && document.pointerLockElement === renderer.domElement) {
+                player.yaw -= e.movementX * 0.0022;
+                player.pitch -= e.movementY * 0.0022;
+                player.pitch = Math.max(-0.85, Math.min(0.95, player.pitch));
+            }
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (deviceMode === 'pc' && e.button === 2) {
+                triggerTrollAction('impulse');
+            }
+        });
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        const joystickZone = document.getElementById('joystick-zone');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const lookZone = document.getElementById('look-zone');
+
+        let joyTouchId = null;
+        let joyX = 0;
+        let joyY = 0;
+        const maxJoyRadius = 42;
+
+        function updateJoystick(clientX, clientY) {
+            const rect = joystickZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxJoyRadius) {
+                dx = (dx / dist) * maxJoyRadius;
+                dy = (dy / dist) * maxJoyRadius;
+            }
+            joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyX = dx / maxJoyRadius;
+            joyY = -dy / maxJoyRadius;
+        }
+
+        function resetJoystick() {
+            joyTouchId = null;
+            joyX = 0;
+            joyY = 0;
+            joystickKnob.style.transform = 'translate(0px, 0px)';
+        }
+
+        joystickZone.addEventListener('touchstart', (e) => {
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            updateJoystick(t.clientX, t.clientY);
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                if (t.identifier === joyTouchId) {
+                    updateJoystick(t.clientX, t.clientY);
+                }
+            }
+        }, { passive: false });
+
+        joystickZone.addEventListener('touchend', (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === joyTouchId) resetJoystick();
+            }
+        });
+        joystickZone.addEventListener('touchcancel', resetJoystick);
+
+        let lookTouchId = null;
+        let lastLookX = 0;
+        let lastLookY = 0;
+
+        lookZone.addEventListener('touchstart', (e) => {
+            const t = e.changedTouches[0];
+            lookTouchId = t.identifier;
+            lastLookX = t.clientX;
+            lastLookY = t.clientY;
+        }, { passive: false });
+
+        lookZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                if (t.identifier === lookTouchId) {
+                    const dx = t.clientX - lastLookX;
+                    const dy = t.clientY - lastLookY;
+                    lastLookX = t.clientX;
+                    lastLookY = t.clientY;
+                    player.yaw -= dx * 0.0065;
+                    player.pitch -= dy * 0.0055;
+                    player.pitch = Math.max(-0.85, Math.min(0.95, player.pitch));
+                }
+            }
+        }, { passive: false });
+
+        lookZone.addEventListener('touchend', (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === lookTouchId) lookTouchId = null;
+            }
+        });
+        lookZone.addEventListener('touchcancel', () => { lookTouchId = null; });
+
+        document.getElementById('btn-jump').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            doJump();
+        }, { passive: false });
+
+        document.getElementById('btn-view').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            toggleView();
+        }, { passive: false });
+
+        document.querySelectorAll('.troll-btn').forEach(btn => {
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                triggerTrollAction(btn.dataset.troll);
+            }, { passive: false });
+        });
+
+        const otherPlayers = new Map();
+
+        function createRemotePlayer(data) {
+            const mesh = createPlayerVisual(data.color);
+            mesh.position.set(data.x, data.y, data.z);
+            scene.add(mesh);
+            otherPlayers.set(data.id, {
+                mesh,
+                targetPos: new THREE.Vector3(data.x, data.y, data.z),
+                targetRy: data.ry,
+                targetScale: data.scale || 1
+            });
+        }
+
+        ws.onmessage = (event) => {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'init') {
+                const me = msg.players[msg.id];
+                if (me) {
+                    localMesh.children[0].material.color.setHex(me.color);
+                }
+                Object.values(msg.players).forEach(p => {
+                    if (p.id !== msg.id) createRemotePlayer(p);
+                });
+            } else if (msg.type === 'join') {
+                createRemotePlayer(msg.player);
+            } else if (msg.type === 'update') {
+                const remote = otherPlayers.get(msg.player.id);
+                if (remote) {
+                    remote.targetPos.set(msg.player.x, msg.player.y, msg.player.z);
+                    remote.targetRy = msg.player.ry;
+                    if (typeof msg.player.scale === 'number') remote.targetScale = msg.player.scale;
+                }
+            } else if (msg.type === 'troll') {
+                applyLocalTroll(msg);
+            } else if (msg.type === 'leave') {
+                const remote = otherPlayers.get(msg.id);
+                if (remote) {
+                    scene.remove(remote.mesh);
+                    otherPlayers.delete(msg.id);
+                }
+            }
+        };
+
+        let lastSend = 0;
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            if (keys['ArrowLeft']) player.yaw += 2.2 * dt;
+            if (keys['ArrowRight']) player.yaw -= 2.2 * dt;
+            if (keys['ArrowUp']) player.pitch = Math.min(0.95, player.pitch + 1.5 * dt);
+            if (keys['ArrowDown']) player.pitch = Math.max(-0.85, player.pitch - 1.5 * dt);
+
+            if (player.knockbackTimer > 0) player.knockbackTimer = Math.max(0, player.knockbackTimer - dt);
+            if (player.lowGravTimer > 0) player.lowGravTimer = Math.max(0, player.lowGravTimer - dt);
+            if (player.shrinkTimer > 0) player.shrinkTimer = Math.max(0, player.shrinkTimer - dt);
+
+            const targetScale = player.shrinkTimer > 0 ? 0.5 : 1.0;
+            player.scale = THREE.MathUtils.lerp(player.scale, targetScale, 15 * dt);
+            const curRadius = BASE_RADIUS * player.scale;
+            const curHeight = BASE_HEIGHT * player.scale;
+
+            const states = [];
+            if (player.lowGravTimer > 0) states.push(`Low-Grav (${player.lowGravTimer.toFixed(1)}s)`);
+            if (player.shrinkTimer > 0) states.push(`Mini (${player.shrinkTimer.toFixed(1)}s)`);
+            statusLabel.textContent = states.length ? states.join(' + ') : 'Normal';
+
+            if (genZ - player.pos.z > -120) {
+                generateNextChunk(10);
+            }
+
+            const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+            const moveDir = new THREE.Vector3();
+
+            if (keys['KeyW']) moveDir.add(forward);
+            if (keys['KeyS']) moveDir.sub(forward);
+            if (keys['KeyD']) moveDir.add(right);
+            if (keys['KeyA']) moveDir.sub(right);
+
+            if (deviceMode === 'mobile' && (Math.abs(joyX) > 0.08 || Math.abs(joyY) > 0.08)) {
+                moveDir.addScaledVector(forward, joyY);
+                moveDir.addScaledVector(right, joyX);
+            }
+
+            if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+            const speed = 10.5;
+            const accel = player.onGround ? 15 : 4;
+            const gravity = player.lowGravTimer > 0 ? 8 : 26;
+
+            if (player.knockbackTimer <= 0) {
+                player.vel.x = THREE.MathUtils.lerp(player.vel.x, moveDir.x * speed, accel * dt);
+                player.vel.z = THREE.MathUtils.lerp(player.vel.z, moveDir.z * speed, accel * dt);
+            }
+            player.vel.y -= gravity * dt;
+
+            player.pos.addScaledVector(player.vel, dt);
+            player.onGround = false;
+
+            const feetY = player.pos.y - curHeight / 2;
+
+            for (const b of platforms) {
+                if (player.pos.x + curRadius > b.minX && player.pos.x - curRadius < b.maxX &&
+                    player.pos.z + curRadius > b.minZ && player.pos.z - curRadius < b.maxZ) {
+                    if (feetY <= b.maxY + 0.05 && feetY >= b.maxY - 0.8 && player.vel.y <= 0) {
+                        player.pos.y = b.maxY + curHeight / 2;
+                        player.vel.y = 0;
+                        player.onGround = true;
+                        player.jumpsLeft = 2;
+                        if (b.stage > player.stage) {
+                            player.stage = b.stage;
+                            player.checkpoint.set(b.spawnX, b.spawnY, b.spawnZ);
+                            stageLabel.textContent = player.stage;
+                        }
+                    }
+                }
+            }
+
+            for (const jp of jumpPads) {
+                if (player.pos.x + curRadius > jp.minX && player.pos.x - curRadius < jp.maxX &&
+                    player.pos.z + curRadius > jp.minZ && player.pos.z - curRadius < jp.maxZ &&
+                    feetY <= jp.maxY + 0.1 && feetY >= jp.minY - 0.5) {
+                    player.vel.y = 24;
+                    player.jumpsLeft = 1;
+                }
+            }
+
+            for (let i = fakeTraps.length - 1; i >= 0; i--) {
+                const tr = fakeTraps[i];
+                tr.age += dt;
+                tr.mesh.rotation.y += 3 * dt;
+                tr.mesh.position.y = tr.y + Math.sin(tr.age * 6) * 0.25;
+                const dx = Math.abs(player.pos.x - tr.x);
+                const dz = Math.abs(player.pos.z - tr.z);
+                const dy = Math.abs(player.pos.y - tr.y);
+                if (dx < 2.2 && dz < 2.2 && dy < 2.5) {
+                    player.vel.x = (Math.random() - 0.5) * 24;
+                    player.vel.z = 22;
+                    player.vel.y = 14;
+                    player.knockbackTimer = 0.35;
+                    player.onGround = false;
+                    scene.remove(tr.mesh);
+                    fakeTraps.splice(i, 1);
+                    continue;
+                }
+                if (tr.age > 25) {
+                    scene.remove(tr.mesh);
+                    fakeTraps.splice(i, 1);
+                }
+            }
+
+            if (player.pos.y < player.checkpoint.y - 28) {
+                player.pos.copy(player.checkpoint);
+                player.vel.set(0, 0, 0);
+                player.knockbackTimer = 0;
+            }
+
+            localMesh.scale.set(player.scale, player.scale, player.scale);
+            localMesh.position.copy(player.pos);
+            localMesh.rotation.y = player.yaw;
+
+            camera.rotation.order = 'YXZ';
+            camera.rotation.y = player.yaw;
+            camera.rotation.x = player.pitch;
+
+            if (player.thirdPerson) {
+                const pivot = new THREE.Vector3(player.pos.x, player.pos.y + 0.8 * player.scale, player.pos.z);
+                const backDir = new THREE.Vector3(0, 0.25, 1).applyEuler(new THREE.Euler(0, player.yaw, 0)).normalize();
+                const desiredPos = pivot.clone().addScaledVector(backDir, 5.5);
+                for (const b of platforms) {
+                    if (desiredPos.x > b.minX && desiredPos.x < b.maxX &&
+                        desiredPos.z > b.minZ && desiredPos.z < b.maxZ &&
+                        desiredPos.y < b.maxY + 0.3 && desiredPos.y > b.minY) {
+                        desiredPos.y = Math.max(desiredPos.y, b.maxY + 0.4);
+                    }
+                }
+                camera.position.copy(desiredPos);
+                camera.lookAt(player.pos.x, player.pos.y + 0.4 * player.scale, player.pos.z);
+            } else {
+                camera.position.set(player.pos.x, player.pos.y + 0.5 * player.scale, player.pos.z);
+            }
+
+            otherPlayers.forEach(remote => {
+                remote.mesh.scale.lerp(new THREE.Vector3(remote.targetScale, remote.targetScale, remote.targetScale), 15 * dt);
+                remote.mesh.position.lerp(remote.targetPos, 0.45);
+                remote.mesh.rotation.y = remote.targetRy;
+            });
+
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                const ex = explosions[i];
+                ex.age += dt;
+                const scale = Math.min(ex.maxScale, 1 + ex.age * ex.speed);
+                ex.mesh.scale.set(scale, scale, scale);
+                ex.mesh.material.opacity = Math.max(0, 0.75 * (1 - ex.age / ex.duration));
+                if (ex.age > ex.duration) {
+                    scene.remove(ex.mesh);
+                    explosions.splice(i, 1);
+                }
+            }
+
+            const now = performance.now();
+            if (now - lastSend > 30 && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'move',
+                    x: player.pos.x,
+                    y: player.pos.y,
+                    z: player.pos.z,
+                    ry: player.yaw,
+                    scale: player.scale
+                }));
+                lastSend = now;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

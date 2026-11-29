@@ -52,6 +52,69 @@
             pointer-events: none;
             z-index: 10;
         }
+        #chat-box {
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            width: min(320px, 84vw);
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 8px;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        #chat-box.mobile-chat {
+            bottom: auto;
+            top: 104px;
+            width: min(270px, 64vw);
+        }
+        #chat-messages {
+            max-height: 115px;
+            overflow-y: auto;
+            font-size: 12px;
+            color: #fff;
+            line-height: 1.4;
+            word-break: break-word;
+            user-select: text;
+        }
+        #chat-box.mobile-chat #chat-messages {
+            max-height: 78px;
+        }
+        .chat-line { margin-bottom: 3px; }
+        .chat-sys { color: #9fb3c8; font-style: italic; }
+        #chat-form {
+            display: flex;
+            gap: 6px;
+        }
+        #chat-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(20, 25, 45, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 6px;
+            color: #fff;
+            padding: 6px 8px;
+            font-size: 12px;
+            outline: none;
+            user-select: text;
+        }
+        #chat-input:focus {
+            border-color: #00d2ff;
+        }
+        #chat-send {
+            background: #0f62fe;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
         #device-modal {
             position: fixed;
             inset: 0;
@@ -154,10 +217,10 @@
     <div id="device-modal">
         <div class="modal-card">
             <h2>Select Control Device</h2>
-            <p>PC uses mouse + keyboard. Mobile enables virtual joystick + touch buttons.</p>
+            <p>Press [1] for PC (Keyboard / Numpad) or [2] for Mobile touch.</p>
             <div class="mode-buttons">
-                <button id="btn-pc" class="mode-btn">PC</button>
-                <button id="btn-mobile" class="mode-btn">Mobile</button>
+                <button id="btn-pc" class="mode-btn">[1] PC</button>
+                <button id="btn-mobile" class="mode-btn">[2] Mobile</button>
             </div>
         </div>
     </div>
@@ -166,11 +229,19 @@
 
     <div id="hud">
         <b>INFINITE 3D PARKOUR TROLL</b><br>
-        <span id="controls-hint">Click to lock mouse | WASD: Move | Space: Jump (x2) | V: View</span><br>
-        Right-Click: Bomb | E: Shove | Q: Low-Grav | R: Trap | F: Shrink<br>
+        <span id="controls-hint">WASD / 2486: Move | Space / 5: Jump | 1/3: Turn | V / 0: View</span><br>
+        R-Click / 7: Bomb | E / 9: Shove | Q: Low-Grav | R: Trap | F: Shrink | T: Chat<br>
         Stage: <span id="stage-label">1</span> | Status: <span id="status-label">Normal</span>
     </div>
     <div id="crosshair"></div>
+
+    <div id="chat-box">
+        <div id="chat-messages"></div>
+        <form id="chat-form">
+            <input id="chat-input" type="text" maxlength="140" placeholder="Press Enter or T to chat..." autocomplete="off">
+            <button id="chat-send" type="submit">Send</button>
+        </form>
+    </div>
 
     <div id="mobile-ui">
         <div id="look-zone"></div>
@@ -318,6 +389,7 @@
         };
 
         let deviceMode = 'pc';
+        let myId = '';
         const deviceModal = document.getElementById('device-modal');
         const mobileUi = document.getElementById('mobile-ui');
         const modeLabel = document.getElementById('mode-label');
@@ -325,6 +397,41 @@
         const crosshair = document.getElementById('crosshair');
         const stageLabel = document.getElementById('stage-label');
         const statusLabel = document.getElementById('status-label');
+        const chatBox = document.getElementById('chat-box');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+
+        function isModalOpen() {
+            return deviceModal.style.display !== 'none';
+        }
+
+        function isChatFocused() {
+            return document.activeElement === chatInput;
+        }
+
+        function addChatMessage(sender, text, colorHex = null, isSystem = false) {
+            const line = document.createElement('div');
+            line.className = isSystem ? 'chat-line chat-sys' : 'chat-line';
+            if (isSystem) {
+                line.textContent = text;
+            } else {
+                const nameSpan = document.createElement('strong');
+                nameSpan.textContent = sender + ': ';
+                if (typeof colorHex === 'number') {
+                    nameSpan.style.color = '#' + colorHex.toString(16).padStart(6, '0');
+                }
+                const textSpan = document.createElement('span');
+                textSpan.textContent = text;
+                line.appendChild(nameSpan);
+                line.appendChild(textSpan);
+            }
+            chatMessages.appendChild(line);
+            while (chatMessages.children.length > 35) {
+                chatMessages.removeChild(chatMessages.firstChild);
+            }
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
 
         function setDeviceMode(mode) {
             deviceMode = mode;
@@ -333,6 +440,8 @@
             if (mode === 'mobile') {
                 mobileUi.style.display = 'block';
                 crosshair.style.display = 'none';
+                chatBox.classList.add('mobile-chat');
+                chatInput.placeholder = 'Tap to chat...';
                 controlsHint.textContent = 'Left Joystick: Move | Right Drag: Look | Buttons: Jump & Troll';
                 if (document.pointerLockElement) document.exitPointerLock();
                 player.thirdPerson = true;
@@ -340,7 +449,9 @@
             } else {
                 mobileUi.style.display = 'none';
                 crosshair.style.display = 'block';
-                controlsHint.textContent = 'Click to lock mouse | WASD: Move | Space: Jump (x2) | V: View';
+                chatBox.classList.remove('mobile-chat');
+                chatInput.placeholder = 'Press Enter or T to chat...';
+                controlsHint.textContent = 'WASD / 2486: Move | Space / 5: Jump | 1/3: Turn | V / 0: View';
             }
         }
 
@@ -352,6 +463,20 @@
 
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const ws = new WebSocket(`${protocol}//${location.host}`);
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (text && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chat', text }));
+            }
+            chatInput.value = '';
+            chatInput.blur();
+        });
+
+        chatBox.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+        });
 
         function sendTroll(payload) {
             if (ws && ws.readyState === WebSocket.OPEN) {
@@ -472,18 +597,59 @@
 
         const keys = {};
         window.addEventListener('keydown', (e) => {
+            if (isModalOpen()) {
+                if (e.code === 'Digit1' || e.code === 'Numpad1' || e.key === '1') {
+                    setDeviceMode('pc');
+                } else if (e.code === 'Digit2' || e.code === 'Numpad2' || e.key === '2') {
+                    setDeviceMode('mobile');
+                }
+                return;
+            }
+
+            if (isChatFocused()) {
+                if (e.code === 'Escape') {
+                    chatInput.blur();
+                }
+                return;
+            }
+
+            if (e.code === 'Enter' || e.code === 'KeyT') {
+                e.preventDefault();
+                if (document.pointerLockElement) document.exitPointerLock();
+                chatInput.focus();
+                return;
+            }
+
+            const firstPress = !keys[e.code];
             keys[e.code] = true;
-            if (e.code === 'Space') doJump();
-            if (e.code === 'KeyV') toggleView();
-            if (e.code === 'KeyE') triggerTrollAction('shove');
-            else if (e.code === 'KeyQ') triggerTrollAction('lowgrav');
-            else if (e.code === 'KeyF') triggerTrollAction('shrink');
-            else if (e.code === 'KeyR') triggerTrollAction('trap');
+
+            if (!firstPress) return;
+
+            if (e.code === 'Space' || e.code === 'Digit5' || e.code === 'Numpad5' || e.key === '5') {
+                doJump();
+            } else if (e.code === 'KeyV' || e.code === 'Digit0' || e.code === 'Numpad0' || e.key === '0') {
+                toggleView();
+            } else if (e.code === 'Digit7' || e.code === 'Numpad7' || e.key === '7') {
+                triggerTrollAction('impulse');
+            } else if (e.code === 'KeyE' || e.code === 'Digit9' || e.code === 'Numpad9' || e.key === '9') {
+                triggerTrollAction('shove');
+            } else if (e.code === 'KeyQ') {
+                triggerTrollAction('lowgrav');
+            } else if (e.code === 'KeyF') {
+                triggerTrollAction('shrink');
+            } else if (e.code === 'KeyR') {
+                triggerTrollAction('trap');
+            }
         });
-        window.addEventListener('keyup', (e) => keys[e.code] = false);
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
 
         renderer.domElement.addEventListener('click', () => {
-            if (deviceMode === 'pc' && document.pointerLockElement !== renderer.domElement) {
+            if (isChatFocused()) {
+                chatInput.blur();
+            }
+            if (deviceMode === 'pc' && !isModalOpen() && document.pointerLockElement !== renderer.domElement) {
                 renderer.domElement.requestPointerLock();
             }
         });
@@ -497,7 +663,7 @@
         });
 
         window.addEventListener('mousedown', (e) => {
-            if (deviceMode === 'pc' && e.button === 2) {
+            if (deviceMode === 'pc' && !isModalOpen() && !isChatFocused() && e.button === 2) {
                 triggerTrollAction('impulse');
             }
         });
@@ -624,6 +790,7 @@
         ws.onmessage = (event) => {
             const msg = JSON.parse(event.data);
             if (msg.type === 'init') {
+                myId = msg.id;
                 const me = msg.players[msg.id];
                 if (me) {
                     localMesh.children[0].material.color.setHex(me.color);
@@ -631,8 +798,10 @@
                 Object.values(msg.players).forEach(p => {
                     if (p.id !== msg.id) createRemotePlayer(p);
                 });
+                addChatMessage('', `Connected as Player-${myId.slice(0, 4)}`, null, true);
             } else if (msg.type === 'join') {
                 createRemotePlayer(msg.player);
+                addChatMessage('', `Player-${msg.player.id.slice(0, 4)} joined`, null, true);
             } else if (msg.type === 'update') {
                 const remote = otherPlayers.get(msg.player.id);
                 if (remote) {
@@ -642,12 +811,16 @@
                 }
             } else if (msg.type === 'troll') {
                 applyLocalTroll(msg);
+            } else if (msg.type === 'chat') {
+                const label = msg.id === myId ? `You (${msg.id.slice(0, 4)})` : `Player-${msg.id.slice(0, 4)}`;
+                addChatMessage(label, msg.text, msg.color, false);
             } else if (msg.type === 'leave') {
                 const remote = otherPlayers.get(msg.id);
                 if (remote) {
                     scene.remove(remote.mesh);
                     otherPlayers.delete(msg.id);
                 }
+                addChatMessage('', `Player-${msg.id.slice(0, 4)} left`, null, true);
             }
         };
 
@@ -658,10 +831,12 @@
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
 
-            if (keys['ArrowLeft']) player.yaw += 2.2 * dt;
-            if (keys['ArrowRight']) player.yaw -= 2.2 * dt;
-            if (keys['ArrowUp']) player.pitch = Math.min(0.95, player.pitch + 1.5 * dt);
-            if (keys['ArrowDown']) player.pitch = Math.max(-0.85, player.pitch - 1.5 * dt);
+            if (!isChatFocused()) {
+                if (keys['ArrowLeft'] || keys['Digit1'] || keys['Numpad1']) player.yaw += 2.2 * dt;
+                if (keys['ArrowRight'] || keys['Digit3'] || keys['Numpad3']) player.yaw -= 2.2 * dt;
+                if (keys['ArrowUp']) player.pitch = Math.min(0.95, player.pitch + 1.5 * dt);
+                if (keys['ArrowDown']) player.pitch = Math.max(-0.85, player.pitch - 1.5 * dt);
+            }
 
             if (player.knockbackTimer > 0) player.knockbackTimer = Math.max(0, player.knockbackTimer - dt);
             if (player.lowGravTimer > 0) player.lowGravTimer = Math.max(0, player.lowGravTimer - dt);
@@ -685,10 +860,12 @@
             const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
             const moveDir = new THREE.Vector3();
 
-            if (keys['KeyW']) moveDir.add(forward);
-            if (keys['KeyS']) moveDir.sub(forward);
-            if (keys['KeyD']) moveDir.add(right);
-            if (keys['KeyA']) moveDir.sub(right);
+            if (!isChatFocused()) {
+                if (keys['KeyW'] || keys['Digit2'] || keys['Numpad2']) moveDir.add(forward);
+                if (keys['KeyS'] || keys['Digit8'] || keys['Numpad8']) moveDir.sub(forward);
+                if (keys['KeyD'] || keys['Digit6'] || keys['Numpad6']) moveDir.add(right);
+                if (keys['KeyA'] || keys['Digit4'] || keys['Numpad4']) moveDir.sub(right);
+            }
 
             if (deviceMode === 'mobile' && (Math.abs(joyX) > 0.08 || Math.abs(joyY) > 0.08)) {
                 moveDir.addScaledVector(forward, joyY);

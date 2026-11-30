@@ -123,25 +123,60 @@
             align-items: center;
             justify-content: center;
             z-index: 50;
+            padding: 16px;
         }
         .modal-card {
             background: #1c223b;
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 14px;
-            padding: 24px;
-            width: min(90vw, 360px);
+            padding: 22px;
+            width: min(92vw, 390px);
             color: #fff;
-            text-align: center;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
         }
-        .modal-card h2 { margin: 0 0 8px; font-size: 20px; }
-        .modal-card p { margin: 0 0 18px; font-size: 13px; color: #b8c2e0; }
-        .mode-buttons { display: flex; gap: 12px; }
+        .modal-card h2 { margin: 0; font-size: 20px; text-align: center; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-label { font-size: 12px; color: #b8c2e0; font-weight: bold; }
+        .text-input, .select-input {
+            width: 100%;
+            background: #12172a;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 8px;
+            color: #fff;
+            padding: 9px 11px;
+            font-size: 13px;
+            outline: none;
+            user-select: text;
+        }
+        .text-input:focus, .select-input:focus { border-color: #00d2ff; }
+        .color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .swatch.active { border-color: #fff; transform: scale(1.1); }
+        #color-picker {
+            width: 34px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+        }
+        .mode-buttons { display: flex; gap: 10px; margin-top: 2px; }
         .mode-btn {
             flex: 1;
-            padding: 14px 10px;
+            padding: 13px 10px;
             border: none;
             border-radius: 10px;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
             cursor: pointer;
             color: #fff;
@@ -216,8 +251,43 @@
 <body>
     <div id="device-modal">
         <div class="modal-card">
-            <h2>Select Control Device</h2>
-            <p>Press [1] for PC (Keyboard / Numpad) or [2] for Mobile touch.</p>
+            <h2 id="modal-title">Player Setup</h2>
+
+            <div class="field-group">
+                <label class="field-label" id="lbl-name" for="name-input">Nickname</label>
+                <input id="name-input" class="text-input" type="text" maxlength="18" placeholder="Enter your name...">
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" id="lbl-color" for="color-picker">Cube Color</label>
+                <div class="color-row" id="color-swatches">
+                    <button type="button" class="swatch" data-color="#00d2ff" style="background:#00d2ff"></button>
+                    <button type="button" class="swatch" data-color="#ff4d4d" style="background:#ff4d4d"></button>
+                    <button type="button" class="swatch" data-color="#4dff88" style="background:#4dff88"></button>
+                    <button type="button" class="swatch" data-color="#ffd24d" style="background:#ffd24d"></button>
+                    <button type="button" class="swatch" data-color="#d24dff" style="background:#d24dff"></button>
+                    <button type="button" class="swatch" data-color="#ff884d" style="background:#ff884d"></button>
+                    <button type="button" class="swatch" data-color="#ff66cc" style="background:#ff66cc"></button>
+                    <input id="color-picker" type="color" value="#00d2ff">
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" id="lbl-lang" for="lang-select">Language</label>
+                <select id="lang-select" class="select-input">
+                    <option value="en">English</option>
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="zh">中文 (简体)</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="ru">Русский</option>
+                    <option value="th">ไทย</option>
+                </select>
+            </div>
+
             <div class="mode-buttons">
                 <button id="btn-pc" class="mode-btn">[1] PC</button>
                 <button id="btn-mobile" class="mode-btn">[2] Mobile</button>
@@ -225,13 +295,13 @@
         </div>
     </div>
 
-    <button id="mode-badge">Mode: <span id="mode-label">PC</span> (Switch)</button>
+    <button id="mode-badge"><span id="badge-text">Setup</span>: <span id="mode-label">PC</span></button>
 
     <div id="hud">
-        <b>INFINITE 3D PARKOUR TROLL</b><br>
+        <b id="game-title">INFINITE 3D PARKOUR TROLL</b><br>
         <span id="controls-hint">WASD / 2486: Move | Space / 5: Jump | 1/3: Turn | V / 0: View</span><br>
-        R-Click / 7: Bomb | E / 9: Shove | Q: Low-Grav | R: Trap | F: Shrink | T: Chat<br>
-        Stage: <span id="stage-label">1</span> | Status: <span id="status-label">Normal</span>
+        <span id="troll-hint">R-Click / 7: Bomb | E / 9: Shove | Q: Low-Grav | R: Trap | F: Shrink | T: Chat</span><br>
+        <span id="lbl-stage">Stage</span>: <span id="stage-label">1</span> | <span id="lbl-status">Status</span>: <span id="status-label">Normal</span>
     </div>
     <div id="crosshair"></div>
 
@@ -250,13 +320,13 @@
         </div>
         <div id="action-pad">
             <div class="troll-row">
-                <button class="touch-btn troll-btn" data-troll="impulse">BOMB</button>
-                <button class="touch-btn troll-btn" data-troll="shove">E: SHOVE</button>
-                <button class="touch-btn troll-btn" data-troll="lowgrav">Q: GRAV</button>
+                <button class="touch-btn troll-btn" data-troll="impulse" id="tbtn-bomb">BOMB</button>
+                <button class="touch-btn troll-btn" data-troll="shove" id="tbtn-shove">E: SHOVE</button>
+                <button class="touch-btn troll-btn" data-troll="lowgrav" id="tbtn-grav">Q: GRAV</button>
             </div>
             <div class="troll-row">
-                <button class="touch-btn troll-btn" data-troll="trap">R: TRAP</button>
-                <button class="touch-btn troll-btn" data-troll="shrink">F: MINI</button>
+                <button class="touch-btn troll-btn" data-troll="trap" id="tbtn-trap">R: TRAP</button>
+                <button class="touch-btn troll-btn" data-troll="shrink" id="tbtn-mini">F: MINI</button>
                 <button id="btn-view" class="touch-btn main-touch-btn">V: VIEW</button>
             </div>
             <button id="btn-jump" class="touch-btn">JUMP</button>
@@ -273,6 +343,339 @@
 
     <script type="module">
         import * as THREE from 'three';
+
+        const I18N = {
+            en: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Player Setup',
+                nameLabel: 'Nickname',
+                namePlaceholder: 'Enter your name...',
+                colorLabel: 'Cube Color',
+                langLabel: 'Language',
+                setupBadge: 'Setup',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] Mobile',
+                pcHint: 'WASD / 2486: Move | Space / 5: Jump | 1/3: Turn | V / 0: View',
+                mobileHint: 'Left Joystick: Move | Right Drag: Look | Buttons: Jump & Troll',
+                trollHint: 'R-Click / 7: Bomb | E / 9: Shove | Q: Low-Grav | R: Trap | F: Shrink | T: Chat',
+                stage: 'Stage',
+                status: 'Status',
+                normal: 'Normal',
+                lowGrav: 'Low-Grav',
+                mini: 'Mini',
+                chatPcPlaceholder: 'Press Enter or T to chat...',
+                chatMobilePlaceholder: 'Tap to chat...',
+                send: 'Send',
+                jump: 'JUMP',
+                view: 'V: VIEW',
+                bomb: 'BOMB',
+                shove: 'E: SHOVE',
+                grav: 'Q: GRAV',
+                trap: 'R: TRAP',
+                miniBtn: 'F: MINI',
+                connected: (n) => `Connected as ${n}`,
+                joined: (n) => `${n} joined`,
+                left: (n) => `${n} left`,
+                you: 'You'
+            },
+            vi: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Thiết lập người chơi',
+                nameLabel: 'Tên hiển thị',
+                namePlaceholder: 'Nhập tên của bạn...',
+                colorLabel: 'Màu khối nhân vật',
+                langLabel: 'Ngôn ngữ',
+                setupBadge: 'Cài đặt',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] Điện thoại',
+                pcHint: 'WASD / 2486: Di chuyển | Space / 5: Nhảy | 1/3: Xoay | V / 0: Góc nhìn',
+                mobileHint: 'Joystick trái: Di chuyển | Vuốt phải: Xoay góc | Nút bấm: Nhảy & Troll',
+                trollHint: 'Chuột phải / 7: Bomb | E / 9: Đẩy | Q: Trọng lực thấp | R: Bẫy | F: Thu nhỏ | T: Chat',
+                stage: 'Màn',
+                status: 'Trạng thái',
+                normal: 'Bình thường',
+                lowGrav: 'Ít trọng lực',
+                mini: 'Thu nhỏ',
+                chatPcPlaceholder: 'Bấm Enter hoặc T để chat...',
+                chatMobilePlaceholder: 'Chạm để nhập chat...',
+                send: 'Gửi',
+                jump: 'NHẢY',
+                view: 'V: GÓC NHÌN',
+                bomb: 'BOMB',
+                shove: 'E: ĐẨY',
+                grav: 'Q: GRAV',
+                trap: 'R: BẪY',
+                miniBtn: 'F: MINI',
+                connected: (n) => `Đã kết nối với tên ${n}`,
+                joined: (n) => `${n} đã vào phòng`,
+                left: (n) => `${n} đã rời phòng`,
+                you: 'Bạn'
+            },
+            zh: {
+                title: '无限 3D 跑酷整蛊',
+                modalTitle: '玩家设置',
+                nameLabel: '昵称',
+                namePlaceholder: '输入你的昵称...',
+                colorLabel: '方块颜色',
+                langLabel: '语言',
+                setupBadge: '设置',
+                pcBtn: '[1] 电脑',
+                mobileBtn: '[2] 手机',
+                pcHint: 'WASD / 2486: 移动 | 空格 / 5: 跳跃 | 1/3: 转向 | V / 0: 视角',
+                mobileHint: '左摇杆: 移动 | 右滑动: 视角 | 按键: 跳跃与整蛊',
+                trollHint: '右键 / 7: 炸弹 | E / 9: 推开 | Q: 低重力 | R: 陷阱 | F: 缩小 | T: 聊天',
+                stage: '阶段',
+                status: '状态',
+                normal: '正常',
+                lowGrav: '低重力',
+                mini: '迷你',
+                chatPcPlaceholder: '按 Enter 或 T 聊天...',
+                chatMobilePlaceholder: '点击输入聊天...',
+                send: '发送',
+                jump: '跳跃',
+                view: 'V: 视角',
+                bomb: '炸弹',
+                shove: 'E: 推开',
+                grav: 'Q: 重力',
+                trap: 'R: 陷阱',
+                miniBtn: 'F: 缩小',
+                connected: (n) => `已连接，当前昵称 ${n}`,
+                joined: (n) => `${n} 加入了房间`,
+                left: (n) => `${n} 离开了房间`,
+                you: '你'
+            },
+            ja: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'プレイヤー設定',
+                nameLabel: 'ニックネーム',
+                namePlaceholder: '名前を入力...',
+                colorLabel: 'キューブの色',
+                langLabel: '言語',
+                setupBadge: '設定',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] スマホ',
+                pcHint: 'WASD / 2486: 移動 | Space / 5: ジャンプ | 1/3: 旋回 | V / 0: 視点',
+                mobileHint: '左スティック: 移動 | 右スワイプ: 視点 | ボタン: ジャンプ＆トロール',
+                trollHint: '右クリック / 7: ボム | E / 9: 押す | Q: 低重力 | R: 罠 | F: 縮小 | T: チャット',
+                stage: 'ステージ',
+                status: '状態',
+                normal: '通常',
+                lowGrav: '低重力',
+                mini: 'ミニ',
+                chatPcPlaceholder: 'Enter または T でチャット...',
+                chatMobilePlaceholder: 'タップしてチャット...',
+                send: '送信',
+                jump: 'ジャンプ',
+                view: 'V: 視点',
+                bomb: 'ボム',
+                shove: 'E: 押す',
+                grav: 'Q: 重力',
+                trap: 'R: 罠',
+                miniBtn: 'F: 縮小',
+                connected: (n) => `${n} として接続しました`,
+                joined: (n) => `${n} が参加しました`,
+                left: (n) => `${n} が退出しました`,
+                you: '自分'
+            },
+            ko: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: '플레이어 설정',
+                nameLabel: '닉네임',
+                namePlaceholder: '이름을 입력하세요...',
+                colorLabel: '큐브 색상',
+                langLabel: '언어',
+                setupBadge: '설정',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] 모바일',
+                pcHint: 'WASD / 2486: 이동 | 스페이스 / 5: 점프 | 1/3: 회전 | V / 0: 시점',
+                mobileHint: '왼쪽 조이스틱: 이동 | 오른쪽 드래그: 시점 | 버튼: 점프 및 트롤',
+                trollHint: '우클릭 / 7: 폭탄 | E / 9: 밀기 | Q: 저중력 | R: 함정 | F: 축소 | T: 채팅',
+                stage: '단계',
+                status: '상태',
+                normal: '일반',
+                lowGrav: '저중력',
+                mini: '미니',
+                chatPcPlaceholder: 'Enter 또는 T로 채팅...',
+                chatMobilePlaceholder: '탭하여 채팅 입력...',
+                send: '전송',
+                jump: '점프',
+                view: 'V: 시점',
+                bomb: '폭탄',
+                shove: 'E: 밀기',
+                grav: 'Q: 중력',
+                trap: 'R: 함정',
+                miniBtn: 'F: 축소',
+                connected: (n) => `${n}(으)로 연결됨`,
+                joined: (n) => `${n} 입장`,
+                left: (n) => `${n} 퇴장`,
+                you: '나'
+            },
+            es: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Configuración del jugador',
+                nameLabel: 'Apodo',
+                namePlaceholder: 'Escribe tu nombre...',
+                colorLabel: 'Color del cubo',
+                langLabel: 'Idioma',
+                setupBadge: 'Ajustes',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] Móvil',
+                pcHint: 'WASD / 2486: Mover | Espacio / 5: Saltar | 1/3: Girar | V / 0: Vista',
+                mobileHint: 'Joystick izq.: Mover | Arrastrar der.: Mirar | Botones: Saltar y Troll',
+                trollHint: 'Clic der. / 7: Bomba | E / 9: Empujar | Q: Baja grav. | R: Trampa | F: Mini | T: Chat',
+                stage: 'Etapa',
+                status: 'Estado',
+                normal: 'Normal',
+                lowGrav: 'Baja gravedad',
+                mini: 'Mini',
+                chatPcPlaceholder: 'Pulsa Enter o T para chatear...',
+                chatMobilePlaceholder: 'Toca para chatear...',
+                send: 'Enviar',
+                jump: 'SALTAR',
+                view: 'V: VISTA',
+                bomb: 'BOMBA',
+                shove: 'E: EMPUJAR',
+                grav: 'Q: GRAV',
+                trap: 'R: TRAMPA',
+                miniBtn: 'F: MINI',
+                connected: (n) => `Conectado como ${n}`,
+                joined: (n) => `${n} se unió`,
+                left: (n) => `${n} salió`,
+                you: 'Tú'
+            },
+            fr: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Paramètres du joueur',
+                nameLabel: 'Pseudo',
+                namePlaceholder: 'Entrez votre pseudo...',
+                colorLabel: 'Couleur du cube',
+                langLabel: 'Langue',
+                setupBadge: 'Réglages',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] Mobile',
+                pcHint: 'WASD / 2486: Bouger | Espace / 5: Sauter | 1/3: Tourner | V / 0: Vue',
+                mobileHint: 'Joystick gauche: Bouger | Glisser droite: Caméra | Boutons: Saut & Troll',
+                trollHint: 'Clic droit / 7: Bombe | E / 9: Pousser | Q: Basse grav. | R: Piège | F: Mini | T: Chat',
+                stage: 'Étape',
+                status: 'État',
+                normal: 'Normal',
+                lowGrav: 'Basse gravité',
+                mini: 'Mini',
+                chatPcPlaceholder: 'Entrée ou T pour discuter...',
+                chatMobilePlaceholder: 'Toucher pour écrire...',
+                send: 'Envoyer',
+                jump: 'SAUTER',
+                view: 'V: VUE',
+                bomb: 'BOMBE',
+                shove: 'E: POUSSER',
+                grav: 'Q: GRAV',
+                trap: 'R: PIÈGE',
+                miniBtn: 'F: MINI',
+                connected: (n) => `Connecté en tant que ${n}`,
+                joined: (n) => `${n} a rejoint`,
+                left: (n) => `${n} est parti`,
+                you: 'Vous'
+            },
+            de: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Spieler-Setup',
+                nameLabel: 'Spitzname',
+                namePlaceholder: 'Name eingeben...',
+                colorLabel: 'Würfelfarbe',
+                langLabel: 'Sprache',
+                setupBadge: 'Setup',
+                pcBtn: '[1] PC',
+                mobileBtn: '[2] Mobil',
+                pcHint: 'WASD / 2486: Bewegen | Leertaste / 5: Springen | 1/3: Drehen | V / 0: Sicht',
+                mobileHint: 'Linker Stick: Bewegen | Rechts ziehen: Sicht | Tasten: Sprung & Troll',
+                trollHint: 'Rechtsklick / 7: Bombe | E / 9: Stoßen | Q: Wenig Grav. | R: Falle | F: Mini | T: Chat',
+                stage: 'Stufe',
+                status: 'Status',
+                normal: 'Normal',
+                lowGrav: 'Geringe Gravitation',
+                mini: 'Mini',
+                chatPcPlaceholder: 'Enter oder T für Chat...',
+                chatMobilePlaceholder: 'Tippen zum Chatten...',
+                send: 'Senden',
+                jump: 'SPRINGEN',
+                view: 'V: SICHT',
+                bomb: 'BOMBE',
+                shove: 'E: STOSSEN',
+                grav: 'Q: GRAV',
+                trap: 'R: FALLE',
+                miniBtn: 'F: MINI',
+                connected: (n) => `Verbunden als ${n}`,
+                joined: (n) => `${n} ist beigetreten`,
+                left: (n) => `${n} hat verlassen`,
+                you: 'Du'
+            },
+            ru: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'Настройки игрока',
+                nameLabel: 'Никнейм',
+                namePlaceholder: 'Введите имя...',
+                colorLabel: 'Цвет куба',
+                langLabel: 'Язык',
+                setupBadge: 'Настройки',
+                pcBtn: '[1] ПК',
+                mobileBtn: '[2] Мобильный',
+                pcHint: 'WASD / 2486: Движение | Пробел / 5: Прыжок | 1/3: Поворот | V / 0: Вид',
+                mobileHint: 'Левый джойстик: Движение | Свайп справа: Камера | Кнопки: Прыжок и Тролль',
+                trollHint: 'ПКМ / 7: Бомба | E / 9: Толчок | Q: Слаб. грав. | R: Ловушка | F: Мини | T: Чат',
+                stage: 'Этап',
+                status: 'Статус',
+                normal: 'Обычно',
+                lowGrav: 'Низкая гравитация',
+                mini: 'Мини',
+                chatPcPlaceholder: 'Enter или T для чата...',
+                chatMobilePlaceholder: 'Нажмите для чата...',
+                send: 'Отправить',
+                jump: 'ПРЫЖОК',
+                view: 'V: ВИД',
+                bomb: 'БОМБА',
+                shove: 'E: ТОЛЧОК',
+                grav: 'Q: ГРАВ',
+                trap: 'R: ЛОВУШКА',
+                miniBtn: 'F: МИНИ',
+                connected: (n) => `Подключено как ${n}`,
+                joined: (n) => `${n} вошёл`,
+                left: (n) => `${n} вышел`,
+                you: 'Вы'
+            },
+            th: {
+                title: 'INFINITE 3D PARKOUR TROLL',
+                modalTitle: 'ตั้งค่าผู้เล่น',
+                nameLabel: 'ชื่อเล่น',
+                namePlaceholder: 'กรอกชื่อของคุณ...',
+                colorLabel: 'สีลูกบาศก์',
+                langLabel: 'ภาษา',
+                setupBadge: 'ตั้งค่า',
+                pcBtn: '[1] คอมฯ',
+                mobileBtn: '[2] มือถือ',
+                pcHint: 'WASD / 2486: เดิน | Space / 5: กระโดด | 1/3: หัน | V / 0: มุมมอง',
+                mobileHint: 'จอยซ้าย: เดิน | ลากขวา: หันกล้อง | ปุ่ม: กระโดดและแกล้ง',
+                trollHint: 'คลิกขวา / 7: ระเบิด | E / 9: ผลัก | Q: แรงโน้มถ่วงต่ำ | R: กับดัก | F: ย่อ | T: แชท',
+                stage: 'ด่าน',
+                status: 'สถานะ',
+                normal: 'ปกติ',
+                lowGrav: 'แรงโน้มถ่วงต่ำ',
+                mini: 'ตัวเล็ก',
+                chatPcPlaceholder: 'กด Enter หรือ T เพื่อแชท...',
+                chatMobilePlaceholder: 'แตะเพื่อพิมพ์แชท...',
+                send: 'ส่ง',
+                jump: 'กระโดด',
+                view: 'V: มุมมอง',
+                bomb: 'ระเบิด',
+                shove: 'E: ผลัก',
+                grav: 'Q: โน้มถ่วง',
+                trap: 'R: กับดัก',
+                miniBtn: 'F: ย่อ',
+                connected: (n) => `เชื่อมต่อในชื่อ ${n}`,
+                joined: (n) => `${n} เข้าร่วมแล้ว`,
+                left: (n) => `${n} ออกจากห้องแล้ว`,
+                you: 'คุณ'
+            }
+        };
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x1a1a2e);
@@ -389,7 +792,11 @@
         };
 
         let deviceMode = 'pc';
+        let currentLang = 'en';
         let myId = '';
+        let myName = '';
+        let myColorHex = '#00d2ff';
+
         const deviceModal = document.getElementById('device-modal');
         const mobileUi = document.getElementById('mobile-ui');
         const modeLabel = document.getElementById('mode-label');
@@ -401,6 +808,94 @@
         const chatMessages = document.getElementById('chat-messages');
         const chatForm = document.getElementById('chat-form');
         const chatInput = document.getElementById('chat-input');
+        const nameInput = document.getElementById('name-input');
+        const colorPicker = document.getElementById('color-picker');
+        const langSelect = document.getElementById('lang-select');
+
+        function t() {
+            return I18N[currentLang] || I18N.en;
+        }
+
+        function applyLanguage(lang) {
+            currentLang = I18N[lang] ? lang : 'en';
+            document.documentElement.lang = currentLang;
+            langSelect.value = currentLang;
+            const d = t();
+
+            document.getElementById('game-title').textContent = d.title;
+            document.getElementById('modal-title').textContent = d.modalTitle;
+            document.getElementById('lbl-name').textContent = d.nameLabel;
+            nameInput.placeholder = d.namePlaceholder;
+            document.getElementById('lbl-color').textContent = d.colorLabel;
+            document.getElementById('lbl-lang').textContent = d.langLabel;
+            document.getElementById('badge-text').textContent = d.setupBadge;
+            document.getElementById('btn-pc').textContent = d.pcBtn;
+            document.getElementById('btn-mobile').textContent = d.mobileBtn;
+            controlsHint.textContent = deviceMode === 'mobile' ? d.mobileHint : d.pcHint;
+            document.getElementById('troll-hint').textContent = d.trollHint;
+            document.getElementById('lbl-stage').textContent = d.stage;
+            document.getElementById('lbl-status').textContent = d.status;
+            chatInput.placeholder = deviceMode === 'mobile' ? d.chatMobilePlaceholder : d.chatPcPlaceholder;
+            document.getElementById('chat-send').textContent = d.send;
+            document.getElementById('btn-jump').textContent = d.jump;
+            document.getElementById('btn-view').textContent = d.view;
+            document.getElementById('tbtn-bomb').textContent = d.bomb;
+            document.getElementById('tbtn-shove').textContent = d.shove;
+            document.getElementById('tbtn-grav').textContent = d.grav;
+            document.getElementById('tbtn-trap').textContent = d.trap;
+            document.getElementById('tbtn-mini').textContent = d.miniBtn;
+        }
+
+        function syncSwatchActive() {
+            document.querySelectorAll('.swatch').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.color.toLowerCase() === myColorHex.toLowerCase());
+            });
+        }
+
+        function setPlayerColor(hexStr) {
+            if (!/^#[0-9a-fA-F]{6}$/.test(hexStr)) return;
+            myColorHex = hexStr.toLowerCase();
+            colorPicker.value = myColorHex;
+            localMesh.children[0].material.color.set(myColorHex);
+            syncSwatchActive();
+        }
+
+        function getResolvedName() {
+            const raw = nameInput.value.trim().slice(0, 18);
+            if (raw) return raw;
+            return myId ? `Player-${myId.slice(0, 4)}` : 'Player';
+        }
+
+        function sendProfile() {
+            myName = getResolvedName();
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'profile',
+                    name: myName,
+                    color: myColorHex
+                }));
+            }
+        }
+
+        document.querySelectorAll('.swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setPlayerColor(btn.dataset.color);
+                sendProfile();
+            });
+        });
+
+        colorPicker.addEventListener('input', (e) => {
+            setPlayerColor(e.target.value);
+            sendProfile();
+        });
+
+        langSelect.addEventListener('change', (e) => {
+            applyLanguage(e.target.value);
+        });
+
+        nameInput.addEventListener('change', () => {
+            sendProfile();
+        });
 
         function isModalOpen() {
             return deviceModal.style.display !== 'none';
@@ -408,6 +903,10 @@
 
         function isChatFocused() {
             return document.activeElement === chatInput;
+        }
+
+        function isTextInputFocused() {
+            return document.activeElement === chatInput || document.activeElement === nameInput;
         }
 
         function addChatMessage(sender, text, colorHex = null, isSystem = false) {
@@ -437,12 +936,13 @@
             deviceMode = mode;
             modeLabel.textContent = mode === 'mobile' ? 'Mobile' : 'PC';
             deviceModal.style.display = 'none';
+            sendProfile();
+            applyLanguage(currentLang);
+
             if (mode === 'mobile') {
                 mobileUi.style.display = 'block';
                 crosshair.style.display = 'none';
                 chatBox.classList.add('mobile-chat');
-                chatInput.placeholder = 'Tap to chat...';
-                controlsHint.textContent = 'Left Joystick: Move | Right Drag: Look | Buttons: Jump & Troll';
                 if (document.pointerLockElement) document.exitPointerLock();
                 player.thirdPerson = true;
                 localMesh.visible = true;
@@ -450,19 +950,22 @@
                 mobileUi.style.display = 'none';
                 crosshair.style.display = 'block';
                 chatBox.classList.remove('mobile-chat');
-                chatInput.placeholder = 'Press Enter or T to chat...';
-                controlsHint.textContent = 'WASD / 2486: Move | Space / 5: Jump | 1/3: Turn | V / 0: View';
             }
         }
 
         document.getElementById('btn-pc').addEventListener('click', () => setDeviceMode('pc'));
         document.getElementById('btn-mobile').addEventListener('click', () => setDeviceMode('mobile'));
         document.getElementById('mode-badge').addEventListener('click', () => {
+            if (document.pointerLockElement) document.exitPointerLock();
             deviceModal.style.display = 'flex';
         });
 
         const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const ws = new WebSocket(`${protocol}//${location.host}`);
+
+        ws.addEventListener('open', () => {
+            sendProfile();
+        });
 
         chatForm.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -597,18 +1100,18 @@
 
         const keys = {};
         window.addEventListener('keydown', (e) => {
+            if (isTextInputFocused()) {
+                if (e.code === 'Escape') {
+                    document.activeElement.blur();
+                }
+                return;
+            }
+
             if (isModalOpen()) {
                 if (e.code === 'Digit1' || e.code === 'Numpad1' || e.key === '1') {
                     setDeviceMode('pc');
                 } else if (e.code === 'Digit2' || e.code === 'Numpad2' || e.key === '2') {
                     setDeviceMode('mobile');
-                }
-                return;
-            }
-
-            if (isChatFocused()) {
-                if (e.code === 'Escape') {
-                    chatInput.blur();
                 }
                 return;
             }
@@ -646,8 +1149,8 @@
         });
 
         renderer.domElement.addEventListener('click', () => {
-            if (isChatFocused()) {
-                chatInput.blur();
+            if (isTextInputFocused()) {
+                document.activeElement.blur();
             }
             if (deviceMode === 'pc' && !isModalOpen() && document.pointerLockElement !== renderer.domElement) {
                 renderer.domElement.requestPointerLock();
@@ -663,7 +1166,7 @@
         });
 
         window.addEventListener('mousedown', (e) => {
-            if (deviceMode === 'pc' && !isModalOpen() && !isChatFocused() && e.button === 2) {
+            if (deviceMode === 'pc' && !isModalOpen() && !isTextInputFocused() && e.button === 2) {
                 triggerTrollAction('impulse');
             }
         });
@@ -780,6 +1283,7 @@
             mesh.position.set(data.x, data.y, data.z);
             scene.add(mesh);
             otherPlayers.set(data.id, {
+                name: data.name || `Player-${data.id.slice(0, 4)}`,
                 mesh,
                 targetPos: new THREE.Vector3(data.x, data.y, data.z),
                 targetRy: data.ry,
@@ -793,15 +1297,25 @@
                 myId = msg.id;
                 const me = msg.players[msg.id];
                 if (me) {
-                    localMesh.children[0].material.color.setHex(me.color);
+                    myName = me.name;
+                    if (!nameInput.value.trim()) {
+                        nameInput.value = me.name;
+                    }
+                    setPlayerColor('#' + me.color.toString(16).padStart(6, '0'));
                 }
                 Object.values(msg.players).forEach(p => {
                     if (p.id !== msg.id) createRemotePlayer(p);
                 });
-                addChatMessage('', `Connected as Player-${myId.slice(0, 4)}`, null, true);
+                addChatMessage('', t().connected(getResolvedName()), null, true);
             } else if (msg.type === 'join') {
                 createRemotePlayer(msg.player);
-                addChatMessage('', `Player-${msg.player.id.slice(0, 4)} joined`, null, true);
+                addChatMessage('', t().joined(msg.player.name || `Player-${msg.player.id.slice(0, 4)}`), null, true);
+            } else if (msg.type === 'profile') {
+                const remote = otherPlayers.get(msg.id);
+                if (remote) {
+                    remote.name = msg.name || remote.name;
+                    remote.mesh.children[0].material.color.setHex(msg.color);
+                }
             } else if (msg.type === 'update') {
                 const remote = otherPlayers.get(msg.player.id);
                 if (remote) {
@@ -812,17 +1326,23 @@
             } else if (msg.type === 'troll') {
                 applyLocalTroll(msg);
             } else if (msg.type === 'chat') {
-                const label = msg.id === myId ? `You (${msg.id.slice(0, 4)})` : `Player-${msg.id.slice(0, 4)}`;
-                addChatMessage(label, msg.text, msg.color, false);
+                const senderName = msg.id === myId
+                    ? `${getResolvedName()} (${t().you})`
+                    : (msg.name || `Player-${msg.id.slice(0, 4)}`);
+                addChatMessage(senderName, msg.text, msg.color, false);
             } else if (msg.type === 'leave') {
                 const remote = otherPlayers.get(msg.id);
+                const leftName = (remote && remote.name) || msg.name || `Player-${msg.id.slice(0, 4)}`;
                 if (remote) {
                     scene.remove(remote.mesh);
                     otherPlayers.delete(msg.id);
                 }
-                addChatMessage('', `Player-${msg.id.slice(0, 4)} left`, null, true);
+                addChatMessage('', t().left(leftName), null, true);
             }
         };
+
+        syncSwatchActive();
+        applyLanguage('en');
 
         let lastSend = 0;
         const clock = new THREE.Clock();
@@ -830,8 +1350,9 @@
         function animate() {
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
+            const d = t();
 
-            if (!isChatFocused()) {
+            if (!isTextInputFocused()) {
                 if (keys['ArrowLeft'] || keys['Digit1'] || keys['Numpad1']) player.yaw += 2.2 * dt;
                 if (keys['ArrowRight'] || keys['Digit3'] || keys['Numpad3']) player.yaw -= 2.2 * dt;
                 if (keys['ArrowUp']) player.pitch = Math.min(0.95, player.pitch + 1.5 * dt);
@@ -848,9 +1369,9 @@
             const curHeight = BASE_HEIGHT * player.scale;
 
             const states = [];
-            if (player.lowGravTimer > 0) states.push(`Low-Grav (${player.lowGravTimer.toFixed(1)}s)`);
-            if (player.shrinkTimer > 0) states.push(`Mini (${player.shrinkTimer.toFixed(1)}s)`);
-            statusLabel.textContent = states.length ? states.join(' + ') : 'Normal';
+            if (player.lowGravTimer > 0) states.push(`${d.lowGrav} (${player.lowGravTimer.toFixed(1)}s)`);
+            if (player.shrinkTimer > 0) states.push(`${d.mini} (${player.shrinkTimer.toFixed(1)}s)`);
+            statusLabel.textContent = states.length ? states.join(' + ') : d.normal;
 
             if (genZ - player.pos.z > -120) {
                 generateNextChunk(10);
@@ -860,7 +1381,7 @@
             const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
             const moveDir = new THREE.Vector3();
 
-            if (!isChatFocused()) {
+            if (!isTextInputFocused()) {
                 if (keys['KeyW'] || keys['Digit2'] || keys['Numpad2']) moveDir.add(forward);
                 if (keys['KeyS'] || keys['Digit8'] || keys['Numpad8']) moveDir.sub(forward);
                 if (keys['KeyD'] || keys['Digit6'] || keys['Numpad6']) moveDir.add(right);

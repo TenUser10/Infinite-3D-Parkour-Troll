@@ -21,18 +21,38 @@ function broadcast(data, exceptWs = null) {
     });
 }
 
+function sanitizeName(rawName, fallbackId) {
+    if (typeof rawName !== 'string') return `Player-${fallbackId.slice(0, 4)}`;
+    const cleaned = rawName.trim().slice(0, 18);
+    return cleaned || `Player-${fallbackId.slice(0, 4)}`;
+}
+
+function sanitizeColor(rawColor, fallbackColor) {
+    if (typeof rawColor === 'number' && Number.isFinite(rawColor)) {
+        return Math.max(0, Math.min(0xffffff, Math.floor(rawColor)));
+    }
+    if (typeof rawColor === 'string') {
+        const hex = rawColor.replace('#', '').trim();
+        if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+            return parseInt(hex, 16);
+        }
+    }
+    return fallbackColor;
+}
+
 wss.on('connection', (ws) => {
     const id = Math.random().toString(36).substring(2, 9);
-    const color = colors[Math.floor(Math.random() * colors.length)];
+    const defaultColor = colors[Math.floor(Math.random() * colors.length)];
 
     players[id] = {
         id,
+        name: `Player-${id.slice(0, 4)}`,
         x: 0,
         y: 5,
         z: 0,
         ry: 0,
         scale: 1,
-        color
+        color: defaultColor
     };
 
     ws.send(JSON.stringify({ type: 'init', id, players }));
@@ -46,7 +66,16 @@ wss.on('connection', (ws) => {
             return;
         }
 
-        if (msg.type === 'move' && players[id]) {
+        if (msg.type === 'profile' && players[id]) {
+            players[id].name = sanitizeName(msg.name, id);
+            players[id].color = sanitizeColor(msg.color, players[id].color);
+            broadcast({
+                type: 'profile',
+                id,
+                name: players[id].name,
+                color: players[id].color
+            }, ws);
+        } else if (msg.type === 'move' && players[id]) {
             players[id].x = msg.x;
             players[id].y = msg.y;
             players[id].z = msg.z;
@@ -55,13 +84,14 @@ wss.on('connection', (ws) => {
             broadcast({ type: 'update', player: players[id] }, ws);
         } else if (msg.type === 'troll') {
             broadcast(msg, ws);
-        } else if (msg.type === 'chat' && typeof msg.text === 'string') {
+        } else if (msg.type === 'chat' && typeof msg.text === 'string' && players[id]) {
             const text = msg.text.trim().slice(0, 140);
             if (text) {
                 broadcast({
                     type: 'chat',
                     id,
-                    color,
+                    name: players[id].name,
+                    color: players[id].color,
                     text
                 });
             }
@@ -69,8 +99,9 @@ wss.on('connection', (ws) => {
     });
 
     ws.on('close', () => {
+        const leftPlayer = players[id];
         delete players[id];
-        broadcast({ type: 'leave', id });
+        broadcast({ type: 'leave', id, name: leftPlayer ? leftPlayer.name : undefined });
     });
 });
 
